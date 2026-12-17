@@ -6,6 +6,21 @@ use super::*;
 use crate::view::shaped::{self, SHAPED_RUN};
 
 /// 标出删除位置：在 `(x, y)` 所在的行间分界上绘制一个朝右的小三角，`lit` 为真时尺寸大一号。
+// pub(super) fn draw_deleted_mark(
+//     frame: &mut Frame<'_>,
+//     (x, y): (f32, f32),
+//     color: Color,
+//     lit: bool,
+//     clip: Rect,
+// ) {
+//     let half = if lit { 6.0 } else { 5.0 };
+//     for i in 0..half as usize {
+//         let h = (half - i as f32) * 2.0;
+//         let column = Rect::new(x + i as f32, y - h / 2.0, 1.0, h);
+//         frame.rect_clipped(column, 0.0, color, clip);
+//     }
+// }
+
 pub(super) fn draw_deleted_mark(
     frame: &mut Frame<'_>,
     (x, y): (f32, f32),
@@ -13,12 +28,9 @@ pub(super) fn draw_deleted_mark(
     lit: bool,
     clip: Rect,
 ) {
-    let half = if lit { 6.0 } else { 5.0 };
-    for i in 0..half as usize {
-        let h = (half - i as f32) * 2.0;
-        let column = Rect::new(x + i as f32, y - h / 2.0, 1.0, h);
-        frame.rect_clipped(column, 0.0, color, clip);
-    }
+    let size = if lit { MARK_W + 1.0 } else { MARK_W };
+    let rect = Rect::new(x, y - size / 2.0, size, size);
+    frame.rect_clipped(rect, 0.0, color, clip);
 }
 
 /// 返回代码中 `kind` 类文字的等宽字体，按设置为注释使用斜体。
