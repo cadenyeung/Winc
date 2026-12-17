@@ -519,6 +519,7 @@ fn decode(
     };
     let builtin = bit("defaultLibrary");
     let readonly = bit("readonly");
+    let constant = bit("constant");
     let mut line = 0_usize;
     let mut col = 0_usize;
     let mut out: Vec<LineToken> = Vec::with_capacity(raw.len() / 5);
@@ -537,8 +538,10 @@ fn decode(
         let Some(mut kind) = kinds.get(*kind as usize).copied().flatten() else {
             continue;
         };
-        if bits & builtin != 0 || (bits & readonly != 0 && kind == TokenKind::Variable) {
+        if bits & builtin != 0 {
             kind = TokenKind::Builtin;
+        } else if kind == TokenKind::Variable && bits & (readonly | constant) != 0 {
+            kind = TokenKind::Constant;
         }
         let Some(start) = encoding.offset(
             rope,
@@ -589,17 +592,24 @@ fn decode(
 
 /// 将服务器的标记类别映射到现有主题槽位，包括标准类别和常用扩展类别中含义明确的几种。
 ///
-/// 类型别名、联合、概念和内置类型按类型着色。`operator` 保留词法着色，与括号等标点一样按
-/// 正文颜色绘制。其余扩展类别没有对应的槽位，同样保留词法着色：`bracket` 与词法着色中的其他
-/// 括号一致，`label`、`unknown` 没有固定的含义。
+/// 类型别名、联合、概念、内置类型和 `class`、`enum`、`namespace` 按普通类型着色；`interface`、
+/// `struct`、`typeParameter`、`enumMember` 使用各自的槽位；`constant` 以及 Rust 等服务器的
+/// `const`、`static` 使用常量槽位。`operator` 保留词法着色，与括号等标点一样按正文颜色绘制。
+/// 其余扩展类别没有对应的槽位，同样保留词法着色：`bracket` 与词法着色中的其他括号一致，
+/// `label`、`unknown` 没有固定的含义。
 fn token_kind(name: &str) -> Option<TokenKind> {
     use TokenKind as K;
     Some(match name {
-        "namespace" | "type" | "class" | "enum" | "interface" | "struct" | "typeParameter"
-        | "typeAlias" | "typedef" | "union" | "concept" | "builtinType" => K::Type,
-        "parameter" | "variable" => K::Variable,
+        "namespace" | "type" | "class" | "enum" | "typeAlias" | "typedef" | "union" | "concept"
+        | "builtinType" => K::Type,
+        "interface" => K::Interface,
+        "struct" => K::Struct,
+        "typeParameter" => K::TypeParameter,
+        "enumMember" => K::EnumMember,
+        "constant" | "const" | "static" => K::Constant,
+        "parameter" => K::Parameter,
+        "variable" => K::Variable,
         "property" | "event" => K::Property,
-        "enumMember" => K::Builtin,
         "function" | "method" | "macro" => K::Function,
         "keyword" | "modifier" => K::Keyword,
         "comment" => K::Comment,
@@ -698,6 +708,174 @@ fn tokens_beyond_the_text_are_dropped() {
     .unwrap();
     assert_eq!(cache.tokens.len(), 1);
     assert_eq!(cache.tokens[0].line, 0);
+}
+
+/// 语义标记能区分参数和变量，分别映射到各自的着色类别。
+#[cfg(test)]
+#[test]
+fn parameter_and_variable_tokens_keep_distinct_kinds() {
+    let options = SemanticOptions {
+        types: vec!["parameter".into(), "variable".into()],
+        modifiers: vec![],
+        full: true,
+        delta: false,
+        range: false,
+    };
+    let rope = Rope::from_str("fn alpha(beta) { gamma }\n");
+    let cache = decode(
+        SemanticTokens::Full {
+            id: None,
+            data: vec![0, 9, 4, 0, 0, 0, 8, 5, 1, 0],
+        },
+        None,
+        &options,
+        &rope,
+        PositionEncoding::Utf16,
+        1,
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        cache
+            .tokens
+            .iter()
+            .map(|token| token.token)
+            .collect::<Vec<_>>(),
+        [
+            Token {
+                start: 9,
+                end: 13,
+                kind: TokenKind::Parameter,
+            },
+            Token {
+                start: 17,
+                end: 22,
+                kind: TokenKind::Variable,
+            },
+        ]
+    );
+}
+
+/// 类型相关的语义标记分别映射到类型、接口、结构体、类型参数和枚举成员；内置类型沿用类型颜色。
+#[cfg(test)]
+#[test]
+fn type_related_tokens_keep_distinct_kinds() {
+    let options = SemanticOptions {
+        types: vec![
+            "type".into(),
+            "interface".into(),
+            "struct".into(),
+            "typeParameter".into(),
+            "builtinType".into(),
+            "enumMember".into(),
+        ],
+        modifiers: vec![],
+        full: true,
+        delta: false,
+        range: false,
+    };
+    let rope = Rope::from_str("a b c d e f\n");
+    let cache = decode(
+        SemanticTokens::Full {
+            id: None,
+            data: vec![
+                0, 0, 1, 0, 0, 0, 2, 1, 1, 0, 0, 2, 1, 2, 0, 0, 2, 1, 3, 0, 0, 2, 1, 4, 0, 0, 2, 1,
+                5, 0,
+            ],
+        },
+        None,
+        &options,
+        &rope,
+        PositionEncoding::Utf16,
+        1,
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        cache
+            .tokens
+            .iter()
+            .map(|token| token.token.kind)
+            .collect::<Vec<_>>(),
+        [
+            TokenKind::Type,
+            TokenKind::Interface,
+            TokenKind::Struct,
+            TokenKind::TypeParameter,
+            TokenKind::Type,
+            TokenKind::EnumMember,
+        ]
+    );
+}
+
+/// 常量语义标记（包括 Rust 的 `const`、`static`）使用独立的着色类别。
+#[cfg(test)]
+#[test]
+fn constant_tokens_keep_their_kind() {
+    let options = SemanticOptions {
+        types: vec!["constant".into(), "const".into(), "static".into()],
+        modifiers: vec![],
+        full: true,
+        delta: false,
+        range: false,
+    };
+    let rope = Rope::from_str("a b c\n");
+    let cache = decode(
+        SemanticTokens::Full {
+            id: None,
+            data: vec![0, 0, 1, 0, 0, 0, 2, 1, 1, 0, 0, 2, 1, 2, 0],
+        },
+        None,
+        &options,
+        &rope,
+        PositionEncoding::Utf16,
+        1,
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        cache
+            .tokens
+            .iter()
+            .map(|token| token.token.kind)
+            .collect::<Vec<_>>(),
+        [TokenKind::Constant; 3]
+    );
+}
+
+/// 只读或常量变量语义标记按常量着色。
+#[cfg(test)]
+#[test]
+fn constant_modifiers_use_constant_kind() {
+    let options = SemanticOptions {
+        types: vec!["variable".into()],
+        modifiers: vec!["readonly".into(), "constant".into()],
+        full: true,
+        delta: false,
+        range: false,
+    };
+    let rope = Rope::from_str("a b\n");
+    let cache = decode(
+        SemanticTokens::Full {
+            id: None,
+            data: vec![0, 0, 1, 0, 1, 0, 2, 1, 0, 2],
+        },
+        None,
+        &options,
+        &rope,
+        PositionEncoding::Utf16,
+        1,
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        cache
+            .tokens
+            .iter()
+            .map(|token| token.token.kind)
+            .collect::<Vec<_>>(),
+        [TokenKind::Constant; 2]
+    );
 }
 
 /// 检查范围缓存释放原始数组、全文增量基准保留并收缩缓冲区，且后续增量仍可合并。

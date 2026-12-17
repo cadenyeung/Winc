@@ -185,7 +185,7 @@ pub(super) const WORKBENCH: &[(Slot, &[&str])] = &[
 ///
 /// 第一个有规则匹配的代表作用域决定颜色。匹配的规则中选择器最具体（段数最多）的一条生效，
 /// 同样具体时后出现的规则生效，与 VS Code 为记号选色的方式相同。
-pub(super) const SCOPES: [(usize, &[&str]); 9] = [
+pub(super) const SCOPES: [(usize, &[&str]); 16] = [
     (1, &["keyword.control", "storage.type", "storage.modifier"]),
     (
         2,
@@ -225,6 +225,38 @@ pub(super) const SCOPES: [(usize, &[&str]); 9] = [
         &[
             "punctuation.definition.variable.makefile",
             "string.interpolated.makefile",
+        ],
+    ),
+    (10, &["variable.parameter"]),
+    (
+        11,
+        &[
+            "variable.other.readwrite",
+            "variable.other.local",
+            "variable.other",
+        ],
+    ),
+    (12, &["entity.name.type.interface", "entity.name.interface"]),
+    (13, &["entity.name.type.struct", "entity.name.struct"]),
+    (
+        14,
+        &["entity.name.type.parameter", "variable.parameter.generic"],
+    ),
+    (
+        15,
+        &[
+            "variable.other.enummember",
+            "variable.other.constant",
+            "constant.other.enum",
+        ],
+    ),
+    (
+        16,
+        &[
+            "variable.other.constant",
+            "constant.other",
+            "support.constant",
+            "constant.language",
         ],
     ),
 ];

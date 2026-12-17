@@ -69,8 +69,8 @@ role word capitalized -> type
 `editor` 之后列出 `single-quotes`、`backticks`、`triple-quotes`（引号的自动配对）、
 `cjk-pairs`（中文标点的自动配对）、`names-in-strings`（字符串中的名字算作用法）。
 
-**类别**：`text skip word keyword builtin type string escape number comment function decorator
-property variable tag attribute heading emphasis strong link inserted deleted warning separator interpolation`。
+**类别**：`text skip word keyword builtin type interface struct typeParameter string escape number comment function decorator
+property enumMember constant parameter variable tag attribute heading emphasis strong link inserted deleted warning separator interpolation`。
 
 **规则的动作**（每条至多一个）：
 

@@ -13,6 +13,16 @@ pub enum TokenKind {
     Builtin,
     /// 按命名习惯识别的类型名（首字母大写的名字）。
     Type,
+    /// 接口名。
+    Interface,
+    /// 结构体名。
+    Struct,
+    /// 泛型类型参数名。
+    TypeParameter,
+    /// 枚举成员名。
+    EnumMember,
+    /// 常量名。
+    Constant,
     /// 字符串或字符字面量。
     String,
     /// 字符串中的转义序列（`\n`、`\u{1F600}`），以及标记语言的字符实体（`&amp;`）。
@@ -27,6 +37,8 @@ pub enum TokenKind {
     Decorator,
     /// 配置文件中的键、样式表中的属性名。
     Property,
+    /// 函数或方法的参数名。
+    Parameter,
     /// 变量引用（`$name`、`%VAR%`），以及符号（Ruby、Elixir 的 `:name`）。
     Variable,
     /// 变量展开的起止符，如 Make 中的 `$(` 与 `)`。

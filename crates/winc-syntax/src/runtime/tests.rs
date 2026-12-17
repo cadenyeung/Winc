@@ -70,6 +70,62 @@ fn runtime_replaces_removes_and_inherits_only_in_its_window() {
 }
 
 #[test]
+fn runtime_definitions_can_color_parameters_and_variables() {
+    let registry = LanguageRegistry::new();
+    let id = register(
+        &registry,
+        "language sample\nmode code\n  /param/ parameter\n  /value/ variable",
+    );
+    let mut highlighter = registry.highlighter(&id);
+    let text = Rope::from_str("param value\n");
+    await_ready(&registry, &id, &mut highlighter, &text);
+    assert_eq!(
+        read(&mut highlighter, &text, 0)
+            .iter()
+            .map(|token| token.kind)
+            .collect::<Vec<_>>(),
+        [TokenKind::Parameter, TokenKind::Variable]
+    );
+}
+
+#[test]
+fn runtime_definitions_can_color_type_categories() {
+    let registry = LanguageRegistry::new();
+    let id = register(
+        &registry,
+        "language sample\nmode code\n  /iface/ interface\n  /record/ struct\n  /param/ typeParameter\n  /item/ enumMember",
+    );
+    let mut highlighter = registry.highlighter(&id);
+    let text = Rope::from_str("iface record param item\n");
+    await_ready(&registry, &id, &mut highlighter, &text);
+    assert_eq!(
+        read(&mut highlighter, &text, 0)
+            .iter()
+            .map(|token| token.kind)
+            .collect::<Vec<_>>(),
+        [
+            TokenKind::Interface,
+            TokenKind::Struct,
+            TokenKind::TypeParameter,
+            TokenKind::EnumMember,
+        ]
+    );
+}
+
+#[test]
+fn runtime_definitions_can_color_constants() {
+    let registry = LanguageRegistry::new();
+    let id = register(&registry, "language sample\nmode code\n  /value/ constant");
+    let mut highlighter = registry.highlighter(&id);
+    let text = Rope::from_str("value\n");
+    await_ready(&registry, &id, &mut highlighter, &text);
+    assert_eq!(
+        read(&mut highlighter, &text, 0)[0].kind,
+        TokenKind::Constant
+    );
+}
+
+#[test]
 fn invalid_definitions_return_a_location_and_reason() {
     let registry = LanguageRegistry::new();
     let path = Path::new("bad.syntax");

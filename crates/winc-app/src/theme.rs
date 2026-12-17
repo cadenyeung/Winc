@@ -196,6 +196,20 @@ pub struct Palette {
     pub syntax_property: Color,
     /// 变量展开的起止符。
     pub syntax_interpolation: Color,
+    /// 函数或方法的参数名。
+    pub syntax_parameter: Color,
+    /// 局部变量名、语言中的变量引用。
+    pub syntax_variable: Color,
+    /// 接口名。
+    pub syntax_interface: Color,
+    /// 结构体名。
+    pub syntax_struct: Color,
+    /// 泛型类型参数名。
+    pub syntax_type_parameter: Color,
+    /// 枚举成员名。
+    pub syntax_enum_member: Color,
+    /// 常量名。
+    pub syntax_constant: Color,
 
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色）。
     pub ansi: [Color; 16],
@@ -350,11 +364,12 @@ struct Tokens {
     diff: [Option<Color>; 3],
     /// 当前标签是否带强调色；为 `false` 时是凸起的一块灰。
     tinted_tab: bool,
-    /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、变量展开的起止符。
+    /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、
+    /// 变量展开的起止符、参数名、变量名、接口、结构体、类型参数、枚举成员、常量。
     ///
     /// 浅色主题的语法色按色相压暗：在卡片底色上对比度至少 6:1，注释至少 4.5:1，否则细笔画
     /// 的彩色字在白底上显得发虚。
-    syntax: [Color; 10],
+    syntax: [Color; 17],
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色），与所在主题的语法色
     /// 同一色系。
     ///
@@ -523,6 +538,13 @@ impl Palette {
             syntax_decorator: t.syntax[7],
             syntax_property: t.syntax[8],
             syntax_interpolation: t.syntax[9],
+            syntax_parameter: t.syntax[10],
+            syntax_variable: t.syntax[11],
+            syntax_interface: t.syntax[12],
+            syntax_struct: t.syntax[13],
+            syntax_type_parameter: t.syntax[14],
+            syntax_enum_member: t.syntax[15],
+            syntax_constant: t.syntax[16],
             ansi: t.ansi,
         }
     }
@@ -581,6 +603,11 @@ impl Palette {
             TokenKind::Text => self.syntax_text,
             TokenKind::Keyword => self.syntax_keyword,
             TokenKind::Builtin => self.syntax_builtin,
+            TokenKind::Interface => self.syntax_interface,
+            TokenKind::Struct => self.syntax_struct,
+            TokenKind::TypeParameter => self.syntax_type_parameter,
+            TokenKind::EnumMember => self.syntax_enum_member,
+            TokenKind::Constant => self.syntax_constant,
             TokenKind::String => self.syntax_string,
             TokenKind::Number => self.syntax_number,
             TokenKind::Comment => self.syntax_comment,
@@ -588,8 +615,9 @@ impl Palette {
             TokenKind::Decorator => self.syntax_decorator,
             TokenKind::Property => self.syntax_property,
             TokenKind::Interpolation => self.syntax_interpolation,
+            TokenKind::Parameter => self.syntax_parameter,
+            TokenKind::Variable => self.syntax_variable,
             // 以下类别还没有单独的主题色，借用词法上最接近的一类。
-            TokenKind::Variable => self.syntax_property,
             TokenKind::Type => self.syntax_builtin,
             TokenKind::Escape => self.syntax_number,
             TokenKind::Tag => self.syntax_keyword,

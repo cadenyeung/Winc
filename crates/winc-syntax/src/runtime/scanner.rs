@@ -310,9 +310,15 @@ impl Compiled {
                         Some(
                             TokenKind::Builtin
                                 | TokenKind::Type
+                                | TokenKind::Interface
+                                | TokenKind::Struct
+                                | TokenKind::TypeParameter
+                                | TokenKind::EnumMember
+                                | TokenKind::Constant
                                 | TokenKind::String
                                 | TokenKind::Number
                                 | TokenKind::Property
+                                | TokenKind::Parameter
                                 | TokenKind::Variable
                         )
                     ) || matches!(source.as_bytes()[next - 1], b')' | b']' | b'}');
@@ -647,14 +653,20 @@ pub(super) fn limn_kind(kind: u8) -> limn::TokenKind {
         Some(TokenKind::Keyword | TokenKind::Decorator | TokenKind::Tag | TokenKind::Strong) => {
             L::Keyword
         }
-        Some(TokenKind::Builtin) => L::Constant,
-        Some(TokenKind::Type | TokenKind::Emphasis) => L::Type,
+        Some(TokenKind::Builtin | TokenKind::Constant | TokenKind::EnumMember) => L::Constant,
+        Some(
+            TokenKind::Type
+            | TokenKind::Interface
+            | TokenKind::Struct
+            | TokenKind::TypeParameter
+            | TokenKind::Emphasis,
+        ) => L::Type,
         Some(TokenKind::String) => L::String,
         Some(TokenKind::Escape) => L::Escape,
         Some(TokenKind::Number) => L::Number,
         Some(TokenKind::Comment) => L::Comment,
         Some(TokenKind::Function | TokenKind::Link) => L::Func,
-        Some(TokenKind::Variable | TokenKind::Interpolation) => L::Variable,
+        Some(TokenKind::Parameter | TokenKind::Variable | TokenKind::Interpolation) => L::Variable,
         Some(TokenKind::Property | TokenKind::Attribute) => L::Property,
         Some(TokenKind::Heading) => L::Section,
         Some(TokenKind::Inserted) => L::Inserted,
