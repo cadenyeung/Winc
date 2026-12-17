@@ -593,10 +593,9 @@ fn decode(
 /// 将服务器的标记类别映射到现有主题槽位，包括标准类别和常用扩展类别中含义明确的几种。
 ///
 /// 类型别名、联合、概念、内置类型和 `class`、`enum`、`namespace` 按普通类型着色；`interface`、
-/// `struct`、`typeParameter`、`enumMember` 使用各自的槽位；`constant` 以及 Rust 等服务器的
-/// `const`、`static` 使用常量槽位。`operator` 保留词法着色，与括号等标点一样按正文颜色绘制。
-/// 其余扩展类别没有对应的槽位，同样保留词法着色：`bracket` 与词法着色中的其他括号一致，
-/// `label`、`unknown` 没有固定的含义。
+/// `struct`、`typeParameter`、`enumMember`、`operator` 使用各自的槽位；`constant` 以及 Rust 等
+/// 服务器的 `const`、`static` 使用常量槽位。其余扩展类别没有对应的槽位，保留词法着色：
+/// `bracket` 与词法着色中的其他括号一致，`label`、`unknown` 没有固定的含义。
 fn token_kind(name: &str) -> Option<TokenKind> {
     use TokenKind as K;
     Some(match name {
@@ -607,6 +606,7 @@ fn token_kind(name: &str) -> Option<TokenKind> {
         "typeParameter" => K::TypeParameter,
         "enumMember" => K::EnumMember,
         "constant" | "const" | "static" => K::Constant,
+        "operator" => K::Operator,
         "parameter" => K::Parameter,
         "variable" => K::Variable,
         "property" | "event" => K::Property,
@@ -876,6 +876,34 @@ fn constant_modifiers_use_constant_kind() {
             .collect::<Vec<_>>(),
         [TokenKind::Constant; 2]
     );
+}
+
+/// 运算符语义标记使用独立的着色类别。
+#[cfg(test)]
+#[test]
+fn operator_tokens_keep_their_kind() {
+    let options = SemanticOptions {
+        types: vec!["operator".into()],
+        modifiers: vec![],
+        full: true,
+        delta: false,
+        range: false,
+    };
+    let rope = Rope::from_str("a + b\n");
+    let cache = decode(
+        SemanticTokens::Full {
+            id: None,
+            data: vec![0, 2, 1, 0, 0],
+        },
+        None,
+        &options,
+        &rope,
+        PositionEncoding::Utf16,
+        1,
+        false,
+    )
+    .unwrap();
+    assert_eq!(cache.tokens[0].token.kind, TokenKind::Operator);
 }
 
 /// 检查范围缓存释放原始数组、全文增量基准保留并收缩缓冲区，且后续增量仍可合并。

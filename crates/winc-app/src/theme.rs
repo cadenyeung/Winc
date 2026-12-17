@@ -210,6 +210,8 @@ pub struct Palette {
     pub syntax_enum_member: Color,
     /// 常量名。
     pub syntax_constant: Color,
+    /// 运算符。
+    pub syntax_operator: Color,
 
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色）。
     pub ansi: [Color; 16],
@@ -365,11 +367,11 @@ struct Tokens {
     /// 当前标签是否带强调色；为 `false` 时是凸起的一块灰。
     tinted_tab: bool,
     /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、
-    /// 变量展开的起止符、参数名、变量名、接口、结构体、类型参数、枚举成员、常量。
+    /// 变量展开的起止符、参数名、变量名、接口、结构体、类型参数、枚举成员、常量、运算符。
     ///
     /// 浅色主题的语法色按色相压暗：在卡片底色上对比度至少 6:1，注释至少 4.5:1，否则细笔画
     /// 的彩色字在白底上显得发虚。
-    syntax: [Color; 17],
+    syntax: [Color; 18],
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色），与所在主题的语法色
     /// 同一色系。
     ///
@@ -545,6 +547,7 @@ impl Palette {
             syntax_type_parameter: t.syntax[14],
             syntax_enum_member: t.syntax[15],
             syntax_constant: t.syntax[16],
+            syntax_operator: t.syntax[17],
             ansi: t.ansi,
         }
     }
@@ -608,6 +611,7 @@ impl Palette {
             TokenKind::TypeParameter => self.syntax_type_parameter,
             TokenKind::EnumMember => self.syntax_enum_member,
             TokenKind::Constant => self.syntax_constant,
+            TokenKind::Operator => self.syntax_operator,
             TokenKind::String => self.syntax_string,
             TokenKind::Number => self.syntax_number,
             TokenKind::Comment => self.syntax_comment,

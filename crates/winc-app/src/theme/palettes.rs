@@ -53,6 +53,7 @@ pub(super) const DARK_TOKENS: Tokens = Tokens {
         hex(0xD481A3),
         hex(0x8DAB5D),
         hex(0xBF9752),
+        hex(0x809DDD),
     ],
     ansi: [
         hex(0x2B2D30),
@@ -121,6 +122,7 @@ pub(super) const LIGHT_TOKENS: Tokens = Tokens {
         hex(0x4C5F00),
         hex(0x005A9B),
         hex(0x703E7B),
+        hex(0x056641),
     ],
     ansi: [
         hex(0x000000),
@@ -198,6 +200,7 @@ pub(super) const EMBER_TOKENS: Tokens = Tokens {
         hex(0xD58678),
         hex(0xC886B3),
         hex(0x9D94D9),
+        hex(0xB79C51),
     ],
     ansi: [
         hex(0x3C3F41),
@@ -277,6 +280,7 @@ pub(super) const MIDNIGHT_TOKENS: Tokens = Tokens {
         hex(0xCAA6E8),
         hex(0x7FCB9E),
         hex(0xD9B06B),
+        hex(0xAFC177),
     ],
     ansi: [
         hex(0x000000),
@@ -344,6 +348,7 @@ pub(super) const PAPER_TOKENS: Tokens = Tokens {
         hex(0x89404E),
         hex(0x7C4372),
         hex(0x475F06),
+        hex(0x2B568B),
     ],
     ansi: [
         hex(0x000000),
@@ -412,6 +417,7 @@ pub(super) const VERMILION_TOKENS: Tokens = Tokens {
         hex(0x00648A),
         hex(0x834700),
         hex(0x5A478B),
+        hex(0x833B48),
     ],
     ansi: [
         hex(0x24292F),
@@ -480,6 +486,7 @@ pub(super) const DUSK_TOKENS: Tokens = Tokens {
         hex(0x64BEE1),
         hex(0x5AC6BD),
         hex(0xDC98C5),
+        hex(0xE996A2),
     ],
     ansi: [
         hex(0x3F4451),
@@ -548,6 +555,7 @@ pub(super) const MIST_TOKENS: Tokens = Tokens {
         hex(0x136B50),
         hex(0x4D6428),
         hex(0x3E5092),
+        hex(0x6D4177),
     ],
     ansi: [
         hex(0x383A42),

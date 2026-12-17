@@ -25,6 +25,7 @@ pub const KINDS: &[(&str, Option<TokenKind>)] = &[
     ("property", Some(TokenKind::Property)),
     ("enumMember", Some(TokenKind::EnumMember)),
     ("constant", Some(TokenKind::Constant)),
+    ("operator", Some(TokenKind::Operator)),
     ("parameter", Some(TokenKind::Parameter)),
     ("variable", Some(TokenKind::Variable)),
     ("tag", Some(TokenKind::Tag)),

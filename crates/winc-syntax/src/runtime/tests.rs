@@ -126,6 +126,19 @@ fn runtime_definitions_can_color_constants() {
 }
 
 #[test]
+fn runtime_definitions_can_color_operators() {
+    let registry = LanguageRegistry::new();
+    let id = register(&registry, "language sample\nmode code\n  /plus/ operator");
+    let mut highlighter = registry.highlighter(&id);
+    let text = Rope::from_str("plus\n");
+    await_ready(&registry, &id, &mut highlighter, &text);
+    assert_eq!(
+        read(&mut highlighter, &text, 0)[0].kind,
+        TokenKind::Operator
+    );
+}
+
+#[test]
 fn invalid_definitions_return_a_location_and_reason() {
     let registry = LanguageRegistry::new();
     let path = Path::new("bad.syntax");

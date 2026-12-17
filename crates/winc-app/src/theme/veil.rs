@@ -56,6 +56,7 @@ pub(super) const VEIL_NIGHT_TOKENS: Tokens = Tokens {
         hex(0xA6DBC9),
         hex(0xE5C9A2),
         hex(0x7DDDFB),
+        hex(0xF4B6ED),
     ],
     ansi: [
         hex(0x2A2E36),
@@ -121,6 +122,7 @@ pub(super) const VEIL_UMBER_TOKENS: Tokens = Tokens {
         hex(0xC3CBF6),
         hex(0xA8D5F0),
         hex(0x76E1ED),
+        hex(0xFBB4E2),
     ],
     ansi: [
         hex(0x2E2924),
@@ -186,6 +188,7 @@ pub(super) const VEIL_SNOW_TOKENS: Tokens = Tokens {
         hex(0x653531),
         hex(0x5E3D17),
         hex(0x3B3B7E),
+        hex(0x0E4778),
     ],
     ansi: [
         hex(0x14171C),
@@ -251,6 +254,7 @@ pub(super) const VEIL_LINEN_TOKENS: Tokens = Tokens {
         hex(0x3D416A),
         hex(0x623447),
         hex(0x3B3B7E),
+        hex(0x0D5326),
     ],
     ansi: [
         hex(0x1C1814),

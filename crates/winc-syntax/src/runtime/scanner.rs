@@ -672,6 +672,7 @@ pub(super) fn limn_kind(kind: u8) -> limn::TokenKind {
         Some(TokenKind::Inserted) => L::Inserted,
         Some(TokenKind::Deleted) => L::Deleted,
         Some(TokenKind::Warning) => L::Error,
+        Some(TokenKind::Operator) => L::Operator,
         Some(TokenKind::Separator) => L::Punctuation,
         _ => L::Plain,
     }

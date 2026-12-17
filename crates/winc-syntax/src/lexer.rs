@@ -23,6 +23,8 @@ pub enum TokenKind {
     EnumMember,
     /// 常量名。
     Constant,
+    /// 运算符。
+    Operator,
     /// 字符串或字符字面量。
     String,
     /// 字符串中的转义序列（`\n`、`\u{1F600}`），以及标记语言的字符实体（`&amp;`）。

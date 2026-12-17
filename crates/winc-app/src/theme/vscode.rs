@@ -204,10 +204,10 @@ fn over(color: Color, background: Color) -> Color {
 ///
 /// 没有作用域的规则给出普通文字的颜色。没有前景色、不是任何语法色的生效规则或带字体样式的
 /// 规则计入跳过的数量。
-fn syntax(layers: &mut Layers) -> [Option<Color>; 17] {
-    let mut colors = [None; 17];
+fn syntax(layers: &mut Layers) -> [Option<Color>; 18] {
+    let mut colors = [None; 18];
     // 每个语法色当前生效的规则：代表作用域的序号、选择器段数、规则序号和颜色。
-    let mut best: [Option<(usize, usize, usize, Color)>; 17] = [None; 17];
+    let mut best: [Option<(usize, usize, usize, Color)>; 18] = [None; 18];
     let mut scoped = Vec::new();
     for (index, rule) in layers.rules.iter().enumerate() {
         let settings = rule.get("settings");
