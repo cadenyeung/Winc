@@ -62,6 +62,7 @@ mod preview;
 pub(crate) mod progress;
 mod provisional;
 mod replaced;
+pub(crate) mod rust_tests;
 pub(crate) mod swatches;
 #[cfg(test)]
 mod tests;
@@ -554,6 +555,8 @@ pub struct Document {
     pub(crate) inlays: lsp::Inlays,
     /// 颜色色块已扫描的行及当时的版本号。
     pub(crate) swatch_scan: swatches::SwatchScan,
+    /// Rust 测试代码块的行范围缓存。
+    pub(crate) rust_tests: rust_tests::RustTests,
     /// 运行命令得到的诊断，与语言服务器的状态分开保存。没有时为 `None`。
     pub(crate) run: Option<Box<diagnostics::RunDiagnostics>>,
     /// 内联提示每变化一次加 1：提示改变行宽而不改变文本，按版本号缓存的行宽据此一并失效。
@@ -709,6 +712,7 @@ impl Document {
             lsp: None,
             inlays: Default::default(),
             swatch_scan: Default::default(),
+            rust_tests: Default::default(),
             run: None,
             inlay_epoch: 0,
             scroll_line: 0.0,

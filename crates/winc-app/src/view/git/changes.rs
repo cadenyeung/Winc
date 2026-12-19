@@ -239,6 +239,7 @@ pub(in crate::view) fn draw_change_popup(app: &mut App, frame: &mut Frame<'_>) {
                 tokens: &line.tokens,
                 faded: &[],
                 brackets: &[],
+                opacity: 1.0,
             };
             draw_glyph_run(
                 app,

@@ -41,6 +41,9 @@ pub(super) const WINC_NIGHT_TOKENS: Tokens = Tokens {
     ],
     diff: [None; 3],
     tinted_tab: true,
+    rust_test_tint: true,
+    rust_test_color: None,
+    rust_test_opacity: RUST_TEST_OPACITY,
     syntax: [
         hex(0xD4D8DF),
         hex(0xD7915C),
@@ -108,6 +111,9 @@ pub(super) const WINC_SLATE_TOKENS: Tokens = Tokens {
     ],
     diff: [None; 3],
     tinted_tab: true,
+    rust_test_tint: true,
+    rust_test_color: None,
+    rust_test_opacity: RUST_TEST_OPACITY,
     syntax: [
         hex(0xCED3DB),
         hex(0xDB9763),
@@ -177,6 +183,9 @@ pub(super) const WINC_DAY_TOKENS: Tokens = Tokens {
     ],
     diff: [None; 3],
     tinted_tab: true,
+    rust_test_tint: true,
+    rust_test_color: None,
+    rust_test_opacity: RUST_TEST_OPACITY,
     syntax: [
         hex(0x24272E),
         hex(0xA43E3A),
@@ -245,6 +254,9 @@ pub(super) const WINC_PAPER_TOKENS: Tokens = Tokens {
     ],
     diff: [None; 3],
     tinted_tab: true,
+    rust_test_tint: true,
+    rust_test_color: None,
+    rust_test_opacity: RUST_TEST_OPACITY,
     syntax: [
         hex(0x2A2824),
         hex(0x9C3934),

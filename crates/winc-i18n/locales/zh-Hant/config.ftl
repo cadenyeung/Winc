@@ -20,6 +20,7 @@ config-custom-theme-built-in-id = 檔名與內建主題的 id 相同，已忽略
 config-custom-theme-root-not-object = 主題檔案的頂層應為物件，已忽略
 config-custom-theme-unknown-base = base 中的內建主題「{ $value }」不存在，已忽略
 config-custom-theme-invalid-color = { $name } 應為 #RRGGBB 或 #RGB 格式的顏色，已忽略
+config-custom-theme-invalid-opacity = { $name } 應為 0 到 100 之間的數字，已忽略
 
 ## 執行設定（.winc/run.json）。
 

@@ -156,12 +156,13 @@ fn draw_control_badge(
     draw_control_label(app, frame, (x, y, width), label, color, clip);
 }
 
-/// 一行文字的着色信息：语法记号、淡化列范围（未使用的诊断）与彩虹括号颜色覆盖。
+/// 一行文字的着色信息：语法记号、淡化列范围（未使用的诊断）、彩虹括号颜色覆盖和文字不透明度。
 #[derive(Clone, Copy)]
 pub(in crate::view) struct LineStyle<'a> {
     pub(in crate::view) tokens: &'a [winc_syntax::Token],
     pub(in crate::view) faded: &'a [Range<usize>],
     pub(in crate::view) brackets: &'a [(usize, Color)],
+    pub(in crate::view) opacity: f32,
 }
 
 /// 第 `col` 列的空格或制表符在 `mode` 下是否显示。
@@ -267,6 +268,7 @@ pub(in crate::view) fn draw_glyphs(
         tokens,
         faded: &[],
         brackets: &[],
+        opacity: 1.0,
     };
     let layout = (tab_width, text::Gaps::NONE);
     draw_faded_glyphs(app, frame, chars, style, (origin_x, baseline), layout, clip);
@@ -310,6 +312,7 @@ pub(in crate::view) fn draw_glyph_run(
         tokens,
         faded,
         brackets,
+        opacity,
     } = style;
     let p = &*app.palette;
     let mut fade = Fade::new(faded);
@@ -364,6 +367,11 @@ pub(in crate::view) fn draw_glyph_run(
             p.text_dim
         } else {
             bracket_color.unwrap_or_else(|| p.token(kind))
+        };
+        let color = if opacity >= 1.0 {
+            color
+        } else {
+            color.alpha(color.a * opacity.clamp(0.0, 1.0))
         };
         let at = (x, baseline);
         // 连字只在同一种颜色之内：到所在记号的末尾，或到下一个记号的开头，也不跨过变淡的边界

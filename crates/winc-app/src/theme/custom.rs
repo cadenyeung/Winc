@@ -184,9 +184,7 @@ fn apply_colors(tokens: &mut Tokens, value: &Json, problems: &mut Vec<String>) {
             "diff" => apply_group(&DIFF_KEYS, value, &path, problems, |i, c| {
                 tokens.diff[i] = Some(c);
             }),
-            "syntax" => apply_group(&SYNTAX_KEYS, value, &path, problems, |i, c| {
-                tokens.syntax[i] = c;
-            }),
+            "syntax" => apply_syntax(tokens, value, &path, problems),
             "ansi" => apply_group(&ANSI_KEYS, value, &path, problems, |i, c| {
                 tokens.ansi[i] = c;
             }),
@@ -224,7 +222,11 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
     let hex = |color: Color| {
         let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
         let (r, g, b) = (byte(color.r), byte(color.g), byte(color.b));
-        format!("\"#{r:02X}{g:02X}{b:02X}\"")
+        if color.a < 1.0 {
+            format!("\"#{r:02X}{g:02X}{b:02X}{:02X}\"", byte(color.a))
+        } else {
+            format!("\"#{r:02X}{g:02X}{b:02X}\"")
+        }
     };
     let group = |keys: &[&str], colors: &[Color]| {
         let lines: Vec<String> = (keys.iter().zip(colors))
@@ -259,12 +261,26 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
         ),
     };
     colors.push(format!("    \"diff\": {diff_block}"));
-    for (key, keys, values) in [
-        ("syntax", &SYNTAX_KEYS[..], &tokens.syntax[..]),
-        ("ansi", &ANSI_KEYS[..], &tokens.ansi[..]),
-    ] {
-        colors.push(format!("    \"{key}\": {}", group(keys, values)));
-    }
+    let syntax = {
+        let mut lines: Vec<String> = (SYNTAX_KEYS.iter().zip(&tokens.syntax))
+            .map(|(key, &color)| format!("      \"{key}\": {}", hex(color)))
+            .collect();
+        lines.push(format!("      \"rustTestTint\": {}", tokens.rust_test_tint));
+        lines.push(format!(
+            "      \"rustTestColor\": {}",
+            hex(tokens.test_color())
+        ));
+        lines.push(format!(
+            "      \"rustTestOpacity\": {}",
+            tokens.rust_test_opacity
+        ));
+        format!("{{\n{}\n    }}", lines.join(",\n"))
+    };
+    colors.push(format!("    \"syntax\": {syntax}"));
+    colors.push(format!(
+        "    \"ansi\": {}",
+        group(&ANSI_KEYS[..], &tokens.ansi[..])
+    ));
     let lines = [
         "{".to_owned(),
         format!("  // {}", t!("settings-theme-file-hint")),
@@ -276,6 +292,52 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
         "}\n".to_owned(),
     ];
     lines.join("\n")
+}
+
+/// 应用 `colors.syntax`：各语法色，以及 Rust 测试代码块底色、文字不透明度的三个选项。
+fn apply_syntax(tokens: &mut Tokens, value: &Json, path: &str, problems: &mut Vec<String>) {
+    let Some(fields) = value.as_object() else {
+        problems.push(t!("config-not-object", name = path));
+        return;
+    };
+    for (key, value) in fields {
+        let path = format!("{path}.{key}");
+        match key.as_str() {
+            "rustTestTint" => match value.as_bool() {
+                Some(on) => tokens.rust_test_tint = on,
+                None => problems.push(t!("config-not-bool", name = path)),
+            },
+            "rustTestColor" => {
+                if let Some(color) = value.as_str().and_then(parse_color) {
+                    tokens.rust_test_color = Some(color);
+                } else {
+                    problems.push(t!("config-custom-theme-invalid-color", name = path));
+                }
+            }
+            "rustTestOpacity" => {
+                let range = super::RUST_TEST_OPACITY_RANGE;
+                if let Some(opacity) = value
+                    .as_number()
+                    .filter(|number| number.is_finite() && range.contains(&(*number as f32)))
+                {
+                    tokens.rust_test_opacity = opacity as f32;
+                } else {
+                    problems.push(t!("config-custom-theme-invalid-opacity", name = path));
+                }
+            }
+            _ => {
+                if let Some(index) = SYNTAX_KEYS.iter().position(|&name| name == key) {
+                    if let Some(color) = value.as_str().and_then(parse_color) {
+                        tokens.syntax[index] = color;
+                    } else {
+                        problems.push(t!("config-custom-theme-invalid-color", name = path));
+                    }
+                } else {
+                    problems.push(t!("config-unknown-key", key = path));
+                }
+            }
+        }
+    }
 }
 
 fn apply_group(
@@ -349,6 +411,77 @@ mod tests {
             assert_eq!(theme.name, "名称 \"引号\"");
             assert_eq!(theme.palette, *entry.palette, "{}", entry.id);
         }
+    }
+
+    #[test]
+    fn syntax_rust_test_tint_settings_parse_and_apply() {
+        let text = r##"{
+            "base": "winc-night",
+            "colors": {
+                "syntax": {
+                    "rustTestTint": true,
+                    "rustTestColor": "#112233",
+                    "rustTestOpacity": 25
+                }
+            }
+        }"##;
+        let (theme, problems) = parse_theme("tint", text).unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(theme.tokens.rust_test_tint);
+        assert_eq!(theme.tokens.rust_test_color, Some(Color::hex(0x112233)));
+        assert_eq!(theme.tokens.rust_test_opacity, 25.0);
+        assert_eq!(theme.palette.rust_test_tint, Some(Color::hex(0x112233)));
+        assert_eq!(theme.palette.rust_test_opacity, 0.25);
+
+        // 关闭时不铺底色，文字也不淡化。
+        let disabled = r##"{
+            "colors": {"syntax": {"rustTestTint": false}}
+        }"##;
+        let (theme, problems) = parse_theme("disabled", disabled).unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(theme.palette.rust_test_tint, None);
+        assert_eq!(theme.palette.rust_test_opacity, 1.0);
+
+        // 未指定底色时用强调色按默认透明度铺底；文字不透明度为 0 时文字完全透明。
+        let zero = r##"{
+            "colors": {"syntax": {"rustTestOpacity": 0}}
+        }"##;
+        let (theme, problems) = parse_theme("zero", zero).unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(
+            theme.palette.rust_test_tint,
+            Some(theme.tokens.accent.alpha(26.0 / 255.0))
+        );
+        assert_eq!(theme.palette.rust_test_opacity, 0.0);
+
+        // 非法类型和范围被忽略并报告，其余选项不变。
+        let invalid = r##"{
+            "colors": {"syntax": {
+                "rustTestTint": 1,
+                "rustTestColor": "red",
+                "rustTestOpacity": 120
+            }}
+        }"##;
+        let (theme, problems) = parse_theme("invalid", invalid).unwrap();
+        let paths = [
+            "colors.syntax.rustTestTint",
+            "colors.syntax.rustTestColor",
+            "colors.syntax.rustTestOpacity",
+        ];
+        assert_eq!(problems.len(), paths.len(), "{problems:?}");
+        for path in paths {
+            assert!(
+                problems.iter().any(|problem| problem.contains(path)),
+                "{path}: {problems:?}"
+            );
+        }
+        let base = BuiltIn::by_id("winc-day").unwrap();
+        assert_eq!(theme.tokens.rust_test_tint, base.tokens.rust_test_tint);
+        assert_eq!(theme.tokens.rust_test_color, None);
+        assert_eq!(
+            theme.tokens.rust_test_opacity,
+            super::super::RUST_TEST_OPACITY
+        );
     }
 
     #[test]

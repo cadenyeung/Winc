@@ -85,6 +85,7 @@ pub(super) fn draw_sticky(app: &mut App, frame: &mut Frame<'_>, index: usize) {
             tokens,
             faded: &[],
             brackets: &bracket_colors,
+            opacity: 1.0,
         };
         draw_faded_glyphs(
             app,

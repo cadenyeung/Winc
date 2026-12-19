@@ -261,6 +261,11 @@ impl Screen<'_> {
             tokens,
             faded,
             brackets: bracket_colors,
+            opacity: if self.doc.is_rust_test_line(row.line) {
+                self.app.palette.rust_test_opacity
+            } else {
+                1.0
+            },
         };
         let units = self.draw_content_units(frame, &row, style);
         if !gaps.is_empty() {

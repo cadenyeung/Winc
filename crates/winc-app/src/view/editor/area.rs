@@ -7,6 +7,7 @@ mod gutter;
 mod inline_diagnostics;
 mod line;
 mod place;
+mod rust_tests;
 
 pub(in crate::view) use gutter::{blame_ages, draw_blame_cell};
 pub(super) use line::{collect_bracket_colors, supports_bracket_colorization};
@@ -53,7 +54,9 @@ pub(super) fn draw_text_area(app: &mut App, frame: &mut Frame<'_>, index: usize)
 
     // `scroll_line` 以显示行计；折叠隐藏的行不显示，因此屏幕上显示的是文件中若干段连续的行。
     let lh = app.fonts.line_height;
+    let rust_tests = app.palette.rust_test_tint.is_some();
     let doc = &mut app.editor.documents[index];
+    doc.update_rust_tests(rust_tests);
     let scroll = drawn_scroll_line(doc.scroll_line, lh);
     let first_row = scroll.floor().max(0.0) as usize;
     // 动画中变化的行仅收起了一部分，因此下方额外绘制与这些行数量相同的行。
@@ -285,6 +288,7 @@ pub(super) fn draw_text_area(app: &mut App, frame: &mut Frame<'_>, index: usize)
         screen.draw_conflict_tints(frame, &conflicts);
         screen.draw_merge_tints(frame);
         screen.draw_open_hunk(frame);
+        screen.draw_rust_test_tints(frame);
         screen.draw_diagnostic_tints(frame);
         screen.draw_current_lines(frame);
         screen.draw_selections(frame);

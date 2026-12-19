@@ -121,6 +121,10 @@ pub struct Palette {
     pub gutter_text_current: Color,
     /// 光标所在行的底色。
     pub current_line: Color,
+    /// Rust 测试代码块的底色；关闭时为 `None`。
+    pub rust_test_tint: Option<Color>,
+    /// Rust 测试代码块文字的显示不透明度（0–1）；关闭时为 `1`。
+    pub rust_test_opacity: f32,
     /// 选区中文字的底色。
     pub selection: Color,
     /// 编辑区没有键盘焦点时选区的底色。
@@ -330,6 +334,14 @@ const BADGES_LIGHT: [(Color, Color); BADGE_COLORS] = [
     (Color::hex(0x637189), WHITE),
 ];
 
+/// Rust 测试代码块文字的默认显示不透明度（百分比）。
+pub const RUST_TEST_OPACITY: f32 = 70.0;
+/// Rust 测试代码块文字的不透明度范围（百分比）。
+pub const RUST_TEST_OPACITY_RANGE: std::ops::RangeInclusive<f32> = 0.0..=100.0;
+/// 主题未单独指定文字底色时，强调色用作测试代码块底色的不透明度（约 10%，取可精确写回
+/// 8 位十六进制的字节值）。
+const RUST_TEST_TINT_ALPHA: f32 = 26.0 / 255.0;
+
 /// 一套主题的基本颜色。
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Tokens {
@@ -366,6 +378,12 @@ struct Tokens {
     diff: [Option<Color>; 3],
     /// 当前标签是否带强调色；为 `false` 时是凸起的一块灰。
     tinted_tab: bool,
+    /// Rust 测试代码块是否启用底色与文字淡化。
+    rust_test_tint: bool,
+    /// Rust 测试代码块底色的颜色；为 `None` 时使用主题的 `accent` 并按默认透明度铺底。
+    rust_test_color: Option<Color>,
+    /// Rust 测试代码块文字的显示不透明度（百分比）。
+    rust_test_opacity: f32,
     /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、
     /// 变量展开的起止符、参数名、变量名、接口、结构体、类型参数、枚举成员、常量、运算符。
     ///
@@ -378,6 +396,37 @@ struct Tokens {
     /// 除了深色主题的黑、浅色主题的亮白（这两色原本就接近底色），其余 15 色在卡片底色上的
     /// 对比度至少 3:1。
     ansi: [Color; 16],
+}
+
+impl Tokens {
+    /// 返回 Rust 测试代码块底色的最终颜色；关闭时为 `None`。
+    const fn test_tint(&self) -> Option<Color> {
+        if !self.rust_test_tint {
+            None
+        } else {
+            Some(match self.rust_test_color {
+                Some(color) => color,
+                None => self.accent.alpha(RUST_TEST_TINT_ALPHA),
+            })
+        }
+    }
+
+    /// 返回 Rust 测试代码块底色在新建主题文件中的颜色：未指定时写出带默认透明度的强调色。
+    const fn test_color(&self) -> Color {
+        match self.rust_test_color {
+            Some(color) => color,
+            None => self.accent.alpha(RUST_TEST_TINT_ALPHA),
+        }
+    }
+
+    /// 返回 Rust 测试代码块文字的显示不透明度（0–1）；关闭时为 `1`。
+    const fn test_text_opacity(&self) -> f32 {
+        if !self.rust_test_tint {
+            1.0
+        } else {
+            self.rust_test_opacity / 100.0
+        }
+    }
 }
 
 /// 把 `fg` 按 `t`（0–1）叠在不透明的 `bg` 上，得到不透明的颜色。
@@ -474,6 +523,8 @@ impl Palette {
             gutter_text: t.gutter[0],
             gutter_text_current: t.gutter[1],
             current_line: ink.alpha(if dark { 0.03 } else { 0.025 }),
+            rust_test_tint: t.test_tint(),
+            rust_test_opacity: t.test_text_opacity(),
             selection: t.selection,
             selection_inactive: mix(
                 t.selection,

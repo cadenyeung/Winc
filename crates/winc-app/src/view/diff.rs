@@ -925,6 +925,7 @@ fn draw_body(
             tokens: &tokens,
             faded: &[],
             brackets: &[],
+            opacity: 1.0,
         };
         super::editor::draw_glyph_run(
             app,
