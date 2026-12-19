@@ -269,6 +269,7 @@ impl Action {
             | NextDiffFile
             | PreviousDiffFile
             | ToggleDiffLayout
+            | DiffOpenSource
             | GitShowChanges
             | GitShowAllChanges
             | GitToggleCombinedDiff
@@ -308,6 +309,7 @@ impl Action {
             | GitSelectionHistory
             | GitBlame
             | ShowCommit
+            | GitFocusChanges
             | GitRevertChange
             | ToggleTerminal
             | ToggleTerminalPanel
@@ -324,6 +326,7 @@ impl Action {
             | TerminalPaste
             | NewTerminal
             | NewEditorTerminal
+            | NewSshTerminal
             | CloseTerminal
             | NextTerminal
             | PreviousTerminal
@@ -410,6 +413,7 @@ impl Action {
             | Action::GitSelectionHistory
             | Action::GitBlame
             | Action::ShowCommit
+            | Action::GitFocusChanges
             | Action::GitRevertChange => Some(Module::Git),
             Action::ToggleTerminal
             | Action::ToggleTerminalPanel
@@ -424,6 +428,7 @@ impl Action {
             | Action::TerminalPaste
             | Action::NewTerminal
             | Action::NewEditorTerminal
+            | Action::NewSshTerminal
             | Action::CloseTerminal
             | Action::NextTerminal
             | Action::PreviousTerminal

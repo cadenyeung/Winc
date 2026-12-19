@@ -474,6 +474,13 @@ git-force-push-confirm-detail = { $count ->
    *[other] { $count } upstream commits will be replaced with your rewritten local versions. If others have pushed new commits since, the push is rejected.
 }
 git-force-push-confirm-button = Force Push
+git-force-push-to-confirm = Force push to “{ $remote }/{ $target }”?
+git-force-push-to-confirm-detail =
+    Replacing the remote branch with “{ $source }” may discard remote-only commits.
+    Git will reject the push if the branch differs from the preview.
+git-force-push-create-detail =
+    Git will create the remote branch from “{ $source }”.
+    If the branch already exists, Git will reject the push.
 git-push-confirm-publish-button = Publish
 git-push-confirm-review = Review Commits
 git-push-confirm-more = { $count ->
@@ -492,6 +499,8 @@ git-push-form-branch = Branch
 git-push-form-commits = Commits
 git-push-form-tags = Push tags
 git-push-form-tags-hint = All local tags
+git-push-form-force = Force push
+git-push-form-force-hint = --force-with-lease
 git-push-form-pushing = Pushing…
 git-push-form-nothing = No new commits
 git-push-form-branch-invalid = Invalid branch name
@@ -586,6 +595,9 @@ git-diff-head-unreadable = Couldn’t read the last committed version of “{ $n
 git-diff-index-unreadable = Couldn’t read the staged version of “{ $name }”: { $error }
 git-diff-too-large = “{ $name }” is too large; no diff is shown
 git-diff-binary = “{ $name }” is a binary file; no diff is shown
+git-image-diff-missing = Not present in this version
+git-image-diff-read-failed = Can’t read image: { $error }
+git-image-diff-zoom = Switch between fit and original size
 git-diff-identical = “{ $name }” is the same as in the last commit; no changes
 git-diff-line-endings-only = “{ $name }” differs from the last commit only in line endings
 git-diff-side-worktree-deleted = Working Tree · Deleted
@@ -1040,6 +1052,7 @@ git-merge-edit-conflict = Edit Manually
 git-combined-title = Uncommitted Changes
 git-combined-select-file = Select a file in the diff first
 git-combined-no-text-change = No text changes
+git-combined-no-image-change = No image changes
 git-combined-comparing = Comparing…
 git-combined-empty = No uncommitted changes
 git-combined-files = { $count ->

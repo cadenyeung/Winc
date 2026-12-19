@@ -277,6 +277,7 @@ pub const ACTIONS: &[Action] = {
         ToggleReadOnly,
         ToggleReadOnlyAll,
         ShowCommit,
+        GitFocusChanges,
         GitShowChanges,
         GitShowAllChanges,
         GitToggleCombinedDiff,
@@ -340,6 +341,7 @@ pub const ACTIONS: &[Action] = {
         RenameTerminal,
         CloseTerminal,
         NewEditorTerminal,
+        NewSshTerminal,
         NextTerminal,
         PreviousTerminal,
         SplitTerminal,
@@ -381,5 +383,6 @@ pub const ACTIONS: &[Action] = {
         NextDiffFile,
         PreviousDiffFile,
         ToggleDiffLayout,
+        DiffOpenSource,
     ]
 };
