@@ -520,6 +520,7 @@ fn decode(
     let builtin = bit("defaultLibrary");
     let readonly = bit("readonly");
     let constant = bit("constant");
+    let inactive = bit("inactive");
     let mut line = 0_usize;
     let mut col = 0_usize;
     let mut out: Vec<LineToken> = Vec::with_capacity(raw.len() / 5);
@@ -538,10 +539,15 @@ fn decode(
         let Some(mut kind) = kinds.get(*kind as usize).copied().flatten() else {
             continue;
         };
-        if bits & builtin != 0 {
-            kind = TokenKind::Builtin;
-        } else if kind == TokenKind::Variable && bits & (readonly | constant) != 0 {
+        // 条件编译中未启用的代码按注释着色。标准库来源不改变函数、命名空间等类别。
+        if bits & inactive != 0 {
+            kind = TokenKind::Comment;
+        } else if bits & (readonly | constant) != 0
+            && matches!(kind, TokenKind::Variable | TokenKind::Property)
+        {
             kind = TokenKind::Constant;
+        } else if bits & builtin != 0 && matches!(kind, TokenKind::Type | TokenKind::Variable) {
+            kind = TokenKind::Builtin;
         }
         let Some(start) = encoding.offset(
             rope,
@@ -590,32 +596,37 @@ fn decode(
     })
 }
 
-/// 将服务器的标记类别映射到现有主题槽位，包括标准类别和常用扩展类别中含义明确的几种。
+/// 将服务器的标记类别映射到主题槽位，包括标准类别和常用扩展类别中含义明确的几种。
 ///
-/// 类型别名、联合、概念、内置类型和 `class`、`enum`、`namespace` 按普通类型着色；`interface`、
-/// `struct`、`typeParameter`、`enumMember`、`operator` 使用各自的槽位；`constant` 以及 Rust 等
-/// 服务器的 `const`、`static` 使用常量槽位。其余扩展类别没有对应的槽位，保留词法着色：
-/// `bracket` 与词法着色中的其他括号一致，`label`、`unknown` 没有固定的含义。
+/// 类型别名、联合和概念按类型着色；命名空间与模块、内置类型、`interface`、`struct`、
+/// `typeParameter`、`enumMember`、`macro`、`operator` 使用各自的槽位；`constant` 以及 Rust 等
+/// 服务器的 `const`、`static` 使用常量槽位。其余无固定含义的扩展类别保留词法着色：
+/// `bracket` 与词法着色中的其他括号一致，`unknown` 没有固定的含义。
 fn token_kind(name: &str) -> Option<TokenKind> {
     use TokenKind as K;
     Some(match name {
-        "namespace" | "type" | "class" | "enum" | "typeAlias" | "typedef" | "union" | "concept"
-        | "builtinType" => K::Type,
+        "namespace" | "module" => K::Namespace,
+        "type" | "class" | "enum" | "typeAlias" | "typedef" | "union" | "concept" => K::Type,
         "interface" => K::Interface,
         "struct" => K::Struct,
-        "typeParameter" => K::TypeParameter,
+        "typeParameter" | "templateParameter" => K::TypeParameter,
+        "builtinType" | "primitive" => K::Builtin,
+        "parameter" | "macroParameter" => K::Parameter,
+        "variable" => K::Variable,
+        "property" | "event" | "field" => K::Property,
         "enumMember" => K::EnumMember,
         "constant" | "const" | "static" => K::Constant,
-        "operator" => K::Operator,
-        "parameter" => K::Parameter,
-        "variable" => K::Variable,
-        "property" | "event" => K::Property,
-        "function" | "method" | "macro" => K::Function,
+        "function" | "method" | "member" => K::Function,
+        "macro" => K::Macro,
         "keyword" | "modifier" => K::Keyword,
         "comment" => K::Comment,
-        "string" | "regexp" => K::String,
+        "string" | "regexp" | "character" | "header" | "formatSpecifier" => K::String,
+        "escape" => K::Escape,
         "number" => K::Number,
-        "decorator" => K::Decorator,
+        "operator" => K::Operator,
+        "decorator" | "directive" => K::Decorator,
+        "attribute" => K::Attribute,
+        "label" => K::Tag,
         _ => return None,
     })
 }
@@ -756,7 +767,7 @@ fn parameter_and_variable_tokens_keep_distinct_kinds() {
     );
 }
 
-/// 类型相关的语义标记分别映射到类型、接口、结构体、类型参数和枚举成员；内置类型沿用类型颜色。
+/// 类型相关的语义标记分别映射到类型、接口、结构体、类型参数、内置类型和枚举成员。
 #[cfg(test)]
 #[test]
 fn type_related_tokens_keep_distinct_kinds() {
@@ -802,7 +813,7 @@ fn type_related_tokens_keep_distinct_kinds() {
             TokenKind::Interface,
             TokenKind::Struct,
             TokenKind::TypeParameter,
-            TokenKind::Type,
+            TokenKind::Builtin,
             TokenKind::EnumMember,
         ]
     );

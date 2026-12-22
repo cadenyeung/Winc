@@ -659,20 +659,21 @@ pub(super) fn limn_kind(kind: u8) -> limn::TokenKind {
             | TokenKind::Interface
             | TokenKind::Struct
             | TokenKind::TypeParameter
+            | TokenKind::Namespace
             | TokenKind::Emphasis,
         ) => L::Type,
         Some(TokenKind::String) => L::String,
         Some(TokenKind::Escape) => L::Escape,
         Some(TokenKind::Number) => L::Number,
         Some(TokenKind::Comment) => L::Comment,
-        Some(TokenKind::Function | TokenKind::Link) => L::Func,
-        Some(TokenKind::Parameter | TokenKind::Variable | TokenKind::Interpolation) => L::Variable,
+        Some(TokenKind::Function | TokenKind::Macro | TokenKind::Link) => L::Func,
+        Some(TokenKind::Variable | TokenKind::Parameter | TokenKind::Interpolation) => L::Variable,
         Some(TokenKind::Property | TokenKind::Attribute) => L::Property,
+        Some(TokenKind::Operator) => L::Operator,
         Some(TokenKind::Heading) => L::Section,
         Some(TokenKind::Inserted) => L::Inserted,
         Some(TokenKind::Deleted) => L::Deleted,
         Some(TokenKind::Warning) => L::Error,
-        Some(TokenKind::Operator) => L::Operator,
         Some(TokenKind::Separator) => L::Punctuation,
         _ => L::Plain,
     }
