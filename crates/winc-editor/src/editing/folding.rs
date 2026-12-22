@@ -42,6 +42,8 @@ pub struct Fold {
     head: usize,
     /// `end` 行的行尾位置（字符偏移）；文本变化时随之移动。
     tail: usize,
+    /// 是否由 Rust 测试代码块自动折叠（随主题设置添加，不是用户手动折叠的块）。
+    auto: bool,
 }
 
 impl Fold {
@@ -51,7 +53,21 @@ impl Fold {
             end,
             head: text.line_end(start),
             tail: text.line_end(end),
+            auto: false,
         }
+    }
+
+    /// 建立由 Rust 测试代码块自动折叠的块。
+    pub(crate) fn new_auto(text: &impl Lines, start: usize, end: usize) -> Self {
+        Fold {
+            auto: true,
+            ..Self::new(text, start, end)
+        }
+    }
+
+    /// 是否为 Rust 测试代码块自动折叠的块。
+    pub fn is_auto(&self) -> bool {
+        self.auto
     }
 }
 
@@ -289,6 +305,16 @@ impl Folds {
         !self.is_hidden(line) && self.has(line)
     }
 
+    /// 第 `line` 行是否显示着由 Rust 测试代码块自动折叠的块首行。
+    pub fn is_auto_collapsed(&self, line: usize) -> bool {
+        !self.is_hidden(line)
+            && self
+                .list
+                .binary_search_by_key(&line, |f| f.start)
+                .ok()
+                .is_some_and(|index| self.list[index].auto)
+    }
+
     /// 返回不计换行时第 `line` 行所在的显示行号（即在显示的行中的序号，从 0 起）。
     fn visible_index(&self, line: usize) -> usize {
         let line = match self.hidden_span(line) {
@@ -466,9 +492,22 @@ impl Folds {
     ///
     /// 全部折叠时一次插入的块可达数万个，因此全部插入后只重算一次。
     fn insert(&mut self, folds: impl IntoIterator<Item = Fold>) -> bool {
+        self.insert_with(folds, false)
+    }
+
+    /// 插入由 Rust 测试代码块自动折叠的块，跳过已有同起点块的项。
+    pub(crate) fn insert_auto(&mut self, folds: impl IntoIterator<Item = Fold>) -> bool {
+        self.insert_with(folds, true)
+    }
+
+    fn insert_with(&mut self, folds: impl IntoIterator<Item = Fold>, auto: bool) -> bool {
         let new: Vec<Fold> = folds
             .into_iter()
             .filter(|f| f.end > f.start && !self.has(f.start))
+            .map(|mut fold| {
+                fold.auto = auto;
+                fold
+            })
             .collect();
         if new.is_empty() {
             return false;
@@ -478,6 +517,17 @@ impl Folds {
         self.list.dedup_by_key(|f| f.start);
         self.rebuild();
         true
+    }
+
+    /// 移除所有由 Rust 测试代码块自动折叠的块，返回是否有块被移除。
+    pub(crate) fn remove_auto(&mut self) -> bool {
+        let before = self.list.len();
+        self.list.retain(|f| !f.auto);
+        let changed = self.list.len() != before;
+        if changed {
+            self.rebuild();
+        }
+        changed
     }
 
     /// 移除满足 `drop` 的块，返回是否有块被移除。

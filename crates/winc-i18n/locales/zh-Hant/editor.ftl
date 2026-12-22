@@ -45,6 +45,7 @@ editor-word-wrap-on-table = 按列對齊的表格不支援自動換行，關閉�
 editor-word-wrap-on = 已開啟自動換行
 editor-word-wrap-off = 已關閉自動換行
 editor-fold-large = 檔案過大，無法摺疊
+editor-rust-test-folded = Rust 測試
 editor-bracket-guides-large = 檔案過大，無法顯示括號對引導線
 editor-large-whole-file = 檔案過大，無法對整個檔案執行此操作
 

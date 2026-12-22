@@ -1026,9 +1026,26 @@ impl Screen<'_> {
             }
         }
 
-        // 折叠行之后绘制一个含三个点的圆角小块，点击后展开。
+        // 折叠行之后绘制标记文字（自动折叠的 Rust 测试代码块）和一个含三个点的圆角小块，点击后展开。
         if row.collapsed && row.ends {
-            let x = app.metrics.text_x(origin_x).x(units + text::SUB);
+            let auto = self.doc.folds().is_auto_collapsed(row.line);
+            let start_x = app.metrics.text_x(origin_x).x(units + text::SUB);
+            let mut x = start_x;
+            if auto {
+                let marker = t!("editor-rust-test-folded");
+                let size = app.fonts.ui_small;
+                let hovered = app.pointer.hover == Hover::Folded(row.line);
+                let color = if hovered { p.text_muted } else { p.text_dim };
+                let marker_x = x + 6.0;
+                let end = frame.text(
+                    Font::ui(size),
+                    (marker_x, tail_baseline),
+                    marker,
+                    color,
+                    text_rect,
+                );
+                x = end + 6.0;
+            }
             let chip = Rect::new(x, tail_y + 3.0, 22.0, app.fonts.line_height - 6.0);
             frame.rect_clipped(chip, 4.0, p.selected_inactive, text_rect);
             if app.pointer.hover == Hover::Folded(row.line) {
@@ -1039,7 +1056,17 @@ impl Screen<'_> {
                 let dot = Rect::new(chip.x + 6.0 + i as f32 * 4.0, cy, 2.0, 2.0);
                 frame.rect_clipped(dot, 1.0, p.text_muted, text_rect);
             }
-            folded_hits.push((chip, row.line));
+            let hit = if auto {
+                Rect::new(
+                    start_x + 2.0,
+                    tail_y,
+                    (chip.right() - start_x - 2.0).max(chip.w),
+                    self.lh,
+                )
+            } else {
+                chip
+            };
+            folded_hits.push((hit, row.line));
         }
     }
 

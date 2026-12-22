@@ -94,28 +94,55 @@ fn rust_test_tint_ranges_follow_language_state_and_revision() {
         "#[test]\nfn adds() {\n    assert_eq!(1 + 1, 2);\n}\n",
     );
     doc.set_language("a.rs");
-    doc.update_rust_tests(true);
+    doc.update_rust_tests(true, false);
     assert_eq!(doc.rust_test_lines().first(), Some(&(0..4)));
 
     // 关闭后清除，重新打开时重算。
-    doc.update_rust_tests(false);
+    doc.update_rust_tests(false, false);
     assert!(doc.rust_test_lines().is_empty());
-    doc.update_rust_tests(true);
+    doc.update_rust_tests(true, false);
     assert_eq!(doc.rust_test_lines().first(), Some(&(0..4)));
 
     // 其他语言不标记。
     doc.set_language("a.py");
-    doc.update_rust_tests(true);
+    doc.update_rust_tests(true, false);
     assert!(doc.rust_test_lines().is_empty());
     doc.set_language("a.rs");
-    doc.update_rust_tests(true);
+    doc.update_rust_tests(true, false);
     assert_eq!(doc.rust_test_lines().first(), Some(&(0..4)));
 
     // 编辑后按新版本重新扫描。
     doc.execute(Command::SelectAll, 10, 4);
     doc.execute(Command::Insert("fn plain() {}\n".into()), 10, 4);
-    doc.update_rust_tests(true);
+    doc.update_rust_tests(true, false);
     assert!(doc.rust_test_lines().is_empty());
+}
+
+#[test]
+fn rust_test_blocks_fold_automatically_and_can_be_unfolded() {
+    let mut doc = Document::from_text(
+        DocumentId(1),
+        "#[test]\nfn adds() {\n    assert_eq!(1 + 1, 2);\n}\n",
+    );
+    doc.set_language("a.rs");
+    doc.update_rust_tests(false, true);
+    assert!(doc.folds().is_auto_collapsed(0));
+    assert!(doc.folds().is_collapsed(0));
+    assert_eq!(doc.row_count(), 2);
+    // 自动折叠不写入会话的折叠记录。
+    assert!(doc.folded().is_empty());
+
+    // 用户展开后，同一版本再次更新不会重新折起。
+    assert!(doc.unfold_at(0));
+    assert!(!doc.folds().is_collapsed(0));
+    doc.update_rust_tests(false, true);
+    assert!(!doc.folds().is_collapsed(0));
+
+    // 关闭再启用自动折叠时按新的设置重新应用。
+    doc.update_rust_tests(false, false);
+    assert!(doc.rust_test_lines().is_empty());
+    doc.update_rust_tests(false, true);
+    assert!(doc.folds().is_auto_collapsed(0));
 }
 
 #[test]

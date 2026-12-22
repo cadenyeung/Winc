@@ -173,9 +173,32 @@ impl Document {
         self.keep_selection_visible();
     }
 
-    /// 返回已折叠的块（开头行，末尾行），按开头行排序。
+    /// 返回已折叠的块（开头行，末尾行），按开头行排序。自动折叠的测试代码块不写入会话。
     pub fn folded(&self) -> Vec<(usize, usize)> {
-        self.folds.iter().map(|f| (f.start, f.end)).collect()
+        (self.folds.iter())
+            .filter(|f| !f.is_auto())
+            .map(|f| (f.start, f.end))
+            .collect()
+    }
+
+    /// 按 Rust 测试代码块的行范围（左闭右开）插入自动折叠块：只保留首行，其余行不显示。
+    pub(crate) fn install_rust_test_folds(&mut self, ranges: &[std::ops::Range<usize>]) {
+        if !self.can_fold() {
+            return;
+        }
+        let text = &self.text;
+        let folds: Vec<Fold> = (ranges.iter())
+            .filter(|range| range.end > range.start + 1)
+            .map(|range| Fold::new_auto(text, range.start, range.end - 1))
+            .collect();
+        if self.folds.insert_auto(folds) {
+            self.keep_selection_visible();
+        }
+    }
+
+    /// 移除所有由 Rust 测试代码块自动折叠的块。
+    pub(crate) fn remove_rust_test_folds(&mut self) {
+        self.folds.remove_auto();
     }
 
     /// 折叠 `saved` 中仍与文档里可折叠的块一致的块；文件改动后对不上的不折叠。
@@ -307,5 +330,6 @@ impl Document {
     pub(crate) fn clear_folds(&mut self) {
         self.folds.wrap = None;
         self.folds.clear();
+        self.rust_tests = Default::default();
     }
 }

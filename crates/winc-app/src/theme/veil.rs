@@ -41,6 +41,7 @@ pub(super) const VEIL_NIGHT_TOKENS: Tokens = Tokens {
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
+    rust_test_fold: true,
     syntax: [
         hex(0xF4F5F8),
         hex(0xF5C5A1),
@@ -110,6 +111,7 @@ pub(super) const VEIL_UMBER_TOKENS: Tokens = Tokens {
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
+    rust_test_fold: true,
     syntax: [
         hex(0xF8F5EF),
         hex(0xF6C4A6),
@@ -179,6 +181,7 @@ pub(super) const VEIL_SNOW_TOKENS: Tokens = Tokens {
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
+    rust_test_fold: true,
     syntax: [
         hex(0x14171C),
         hex(0x70310A),
@@ -248,6 +251,7 @@ pub(super) const VEIL_LINEN_TOKENS: Tokens = Tokens {
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
+    rust_test_fold: true,
     syntax: [
         hex(0x1C1814),
         hex(0x742D0B),

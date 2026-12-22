@@ -1,7 +1,10 @@
-//! Rust 测试代码块的行范围：`#[test]` 等测试属性标注的项，以及 `#[cfg(test)]` 标注的项。
+//! Rust 测试代码块的行范围：测试属性（`#[test]` 等）标注的函数，以及精确的
+//! `#[cfg(test)]` 标注的函数和模块。
 //!
 //! 按行返回测试代码所在的范围（行号从 0 起，升序且互不相接）。只处理 Rust 文档，跳过字符串、
-//! 字符、注释和原始字符串中的文本；普通模块、`impl` 等块内的项也会扫描。
+//! 字符、注释和原始字符串中的文本；普通模块等块内的项也会扫描。`#[cfg(any(…, test))]` 这类
+//! 仅在条件中提及 `test` 的属性，以及标注在结构体、`use` 等非函数/模块项上的 `#[cfg(test)]`
+//! 都不会被当作测试代码块。
 //!
 //! 项从属性开始，直到 `;` 或配对的 `{…}` 结束。`#[cfg(test)] mod tests { … }` 会覆盖整个模块，
 //! 不再逐个标记其中嵌套的测试项。
@@ -32,35 +35,49 @@ pub(crate) struct RustTests {
     language: Option<&'static str>,
     /// 测试代码块的行范围，升序且互不相接。
     ranges: Vec<Range<usize>>,
+    /// 是否已经按当前主题设置插入过自动折叠；由读取/替换全文清空折叠时复位。
+    pub(crate) folds_applied: bool,
 }
 
 impl Document {
-    /// 按配置开关更新 Rust 测试代码块的行范围；`on` 为 `false`、语言不是 Rust、文档过大或
-    /// 以大文件方式打开时清除。
-    pub fn update_rust_tests(&mut self, on: bool) {
+    /// 按配置开关更新 Rust 测试代码块的行范围并管理自动折叠。
+    ///
+    /// `tint` 为测试代码块底色与文字淡化开关，`fold` 为自动折叠开关；两者都关闭、语言不是
+    /// Rust、文档过大或以大文件方式打开时清除缓存和自动折叠。自动折叠只在刚启用时应用，
+    /// 之后用户展开的块不会被重新折起。
+    pub fn update_rust_tests(&mut self, tint: bool, fold: bool) {
         let language = self.highlighter.language().id;
-        let valid = on && language == "rust" && !self.is_large();
-        let Some(rope) = self
+        let valid = (tint || fold) && language == "rust" && !self.is_large();
+        let within_limit = self
             .text
             .rope()
-            .filter(|rope| rope.len_bytes() <= SCAN_LIMIT)
-        else {
-            self.clear_rust_tests();
-            return;
-        };
-        if !valid {
+            .is_some_and(|rope| rope.len_bytes() <= SCAN_LIMIT);
+        if !valid || !within_limit {
+            self.clear_auto_folds();
             self.clear_rust_tests();
             return;
         }
-        if self.rust_tests.language == Some(language) && self.rust_tests.revision == self.revision {
-            return;
+        if !fold {
+            self.clear_auto_folds();
         }
-        let ranges = test_lines(&rope.to_string());
-        self.rust_tests = RustTests {
-            revision: self.revision,
-            language: Some(language),
-            ranges,
-        };
+        let stale =
+            self.rust_tests.language != Some(language) || self.rust_tests.revision != self.revision;
+        if stale {
+            let Some(rope) = self.text.rope() else {
+                self.clear_auto_folds();
+                self.clear_rust_tests();
+                return;
+            };
+            let ranges = test_lines(&rope.to_string());
+            self.rust_tests.revision = self.revision;
+            self.rust_tests.language = Some(language);
+            self.rust_tests.ranges = ranges;
+        }
+        if fold && !self.rust_tests.folds_applied {
+            let ranges = self.rust_tests.ranges.clone();
+            self.install_rust_test_folds(&ranges);
+            self.rust_tests.folds_applied = true;
+        }
     }
 
     /// 返回 Rust 测试代码块的行范围（行号从 0 起，升序且互不相接）。
@@ -78,8 +95,19 @@ impl Document {
     }
 
     fn clear_rust_tests(&mut self) {
-        if !self.rust_tests.ranges.is_empty() || self.rust_tests.language.is_some() {
+        if !self.rust_tests.ranges.is_empty()
+            || self.rust_tests.language.is_some()
+            || self.rust_tests.folds_applied
+        {
             self.rust_tests = RustTests::default();
+        }
+    }
+
+    /// 关闭自动折叠时移除由测试代码块自动插入的折叠块。
+    fn clear_auto_folds(&mut self) {
+        if self.rust_tests.folds_applied {
+            self.remove_rust_test_folds();
+            self.rust_tests.folds_applied = false;
         }
     }
 }
@@ -135,13 +163,41 @@ struct Scan<'a> {
     ranges: &'a mut Vec<Range<usize>>,
 }
 
+/// 一个项的类别，用来决定属性是否会把它标成测试代码块。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ItemKind {
+    /// 函数（`fn`，可带 `pub`、`async`、`const` 等修饰）。
+    Function,
+    /// 模块（`mod`）。
+    Module,
+    /// 其他项（结构体、`use`、常量等）。
+    Other,
+}
+
+/// 一个属性携带的测试含义。
+#[derive(Debug, Clone, Copy, Default)]
+struct AttributeFlags {
+    /// 是否为 `#[test]`、`#[rstest]` 等测试属性（只对函数生效）。
+    test: bool,
+    /// 是否为精确的 `#[cfg(test)]`（对函数和模块生效）。
+    cfg_test: bool,
+}
+
 /// 悬挂在一个项前面的属性。
 #[derive(Debug, Clone, Copy)]
 struct Attributes {
     /// 第一个属性所在的行。
     start_line: usize,
-    /// 属性中是否有测试或 `cfg(test)` 属性。
-    test: bool,
+    /// 属性携带的测试含义。
+    flags: AttributeFlags,
+}
+
+impl Attributes {
+    /// 这组属性是否应把类别为 `kind` 的项标成测试代码块。
+    fn marks(self, kind: ItemKind) -> bool {
+        (self.flags.test && kind == ItemKind::Function)
+            || (self.flags.cfg_test && matches!(kind, ItemKind::Function | ItemKind::Module))
+    }
 }
 
 impl Scan<'_> {
@@ -160,13 +216,16 @@ impl Scan<'_> {
                     let Some(close) = self.close_of(i + 1).filter(|&close| close < end) else {
                         break;
                     };
-                    let test = self.is_test_attribute(i + 1, close);
+                    let flags = self.attribute_flags(i + 1, close);
                     match &mut pending {
-                        Some(attrs) => attrs.test |= test,
+                        Some(attrs) => {
+                            attrs.flags.test |= flags.test;
+                            attrs.flags.cfg_test |= flags.cfg_test;
+                        }
                         None => {
                             pending = Some(Attributes {
                                 start_line: token.line,
-                                test,
+                                flags,
                             });
                         }
                     }
@@ -183,14 +242,14 @@ impl Scan<'_> {
                 }
             }
             if let Some(attrs) = pending.take() {
+                let kind = self.item_kind(i, end);
                 let (next, end_line, block) = self.item(i, end);
-                if attrs.test {
+                let mark = attrs.marks(kind);
+                if mark {
                     self.ranges.push(attrs.start_line..end_line + 1);
                 }
                 // 测试项已经覆盖整个块，不再深入；其他带属性的项（如普通模块）继续扫描内部。
-                if !attrs.test
-                    && let Some((open, close)) = block
-                {
+                if !mark && let Some((open, close)) = block {
                     self.range(open + 1, close, depth + 1);
                 }
                 i = next;
@@ -225,6 +284,43 @@ impl Scan<'_> {
     /// 返回词法单元 `token` 的标识符文字。
     fn ident(&self, token: &Token) -> &str {
         &self.source[token.start..token.end]
+    }
+
+    /// 识别从 `start` 开始的一个项的类别：跳过 `pub`、`pub(…)` 和常见修饰后，看第一个
+    /// 关键字是 `fn` 还是 `mod`；其余都按其他项处理。
+    fn item_kind(&self, start: usize, end: usize) -> ItemKind {
+        let mut j = start;
+        if self
+            .tokens
+            .get(j)
+            .is_some_and(|token| token.kind == Kind::Ident && self.ident(token) == "pub")
+        {
+            j += 1;
+            if self.punct(j, '(')
+                && let Some(close) = self.close_of(j).filter(|&close| close < end)
+            {
+                j = close + 1;
+            }
+        }
+        while j < end {
+            let token = self.tokens[j];
+            if token.kind != Kind::Ident {
+                return ItemKind::Other;
+            }
+            match self.ident(&token) {
+                "fn" => return ItemKind::Function,
+                "mod" => return ItemKind::Module,
+                "async" | "unsafe" | "const" | "default" | "auto" => j += 1,
+                "extern" => {
+                    j += 1;
+                    if j < end && self.tokens[j].kind == Kind::Literal {
+                        j += 1;
+                    }
+                }
+                _ => return ItemKind::Other,
+            }
+        }
+        ItemKind::Other
     }
 
     /// 解析从 `start` 开始的一个项，返回下一个词法单元的下标、结束行，以及项体的花括号范围。
@@ -271,14 +367,17 @@ impl Scan<'_> {
         close + 1 < end && self.tokens[close + 1].kind == Kind::Punct(';')
     }
 
-    /// 判断属性 `#[…]`（方括号下标 `open..=close`）是否为测试属性或 `cfg(test)` 属性。
-    fn is_test_attribute(&self, open: usize, close: usize) -> bool {
+    /// 解析属性 `#[…]`（方括号下标 `open..=close`）的测试含义。
+    ///
+    /// 测试属性按路径末段匹配；`cfg` 只有完整写作 `#[cfg(test)]` 才算，`#[cfg(any(…, test))]`
+    /// 这种条件中出现 `test` 的属性不算。
+    fn attribute_flags(&self, open: usize, close: usize) -> AttributeFlags {
         let inner = &self.tokens[open + 1..close];
         let Some(first) = inner.first() else {
-            return false;
+            return AttributeFlags::default();
         };
         if first.kind != Kind::Ident {
-            return false;
+            return AttributeFlags::default();
         }
         let mut path = vec![self.ident(first)];
         let mut i = 1;
@@ -293,14 +392,23 @@ impl Scan<'_> {
         if let Some(&last) = path.last()
             && TEST_ATTRIBUTES.contains(&last)
         {
-            return true;
+            return AttributeFlags {
+                test: true,
+                cfg_test: false,
+            };
         }
         if path.as_slice() == ["cfg"] {
-            return inner[i..]
-                .iter()
-                .any(|token| token.kind == Kind::Ident && self.ident(token) == "test");
+            let cfg_test = inner.len() == i + 3
+                && inner[i].kind == Kind::Punct('(')
+                && inner[i + 1].kind == Kind::Ident
+                && self.ident(&inner[i + 1]) == "test"
+                && inner[i + 2].kind == Kind::Punct(')');
+            return AttributeFlags {
+                test: false,
+                cfg_test,
+            };
         }
-        false
+        AttributeFlags::default()
     }
 }
 
@@ -615,12 +723,20 @@ fn not_a_test() {}
     }
 
     #[test]
-    fn attributes_on_items_without_blocks_end_at_the_semicolon() {
+    fn cfg_test_marks_only_functions_and_modules() {
         let source = "\
 #[cfg(test)]
 use super::*;
+
+#[cfg(test)]
+fn helper() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+}
 ";
-        assert_eq!(lines(source), vec![0..2]);
+        assert_eq!(lines(source), vec![3..5, 6..10]);
     }
 
     #[test]
@@ -649,29 +765,49 @@ fn skipped() {}
     }
 
     #[test]
-    fn cfg_test_on_other_items_and_inner_attributes() {
+    fn cfg_any_with_test_and_cfg_test_on_structs_are_ignored() {
         let source = "\
-#![allow(dead_code)]
+#[derive(Clone, Copy)]
+pub struct EditorState {
+    scene: Stored<SceneHandle>,
+    #[cfg(any(not(feature = \"myth-viewport\"), test))]
+    viewport_state: Stored<Option<(u64, u64)>>,
+    myth_viewport: Stored<Option<MythViewportCache>>,
+    #[cfg(test)]
+    focused_scope: Signal<Option<Scope>>,
+}
+
+#[cfg(test)]
+use super::*;
 
 #[cfg(test)]
 struct TestOnly {
     field: u8,
 }
 
+#[cfg(test)]
+fn helper_only_in_tests() {}
+
+#[test]
 fn normal() {}
 ";
-        assert_eq!(lines(source), vec![2..6]);
+        assert_eq!(lines(source), vec![18..20, 21..23]);
     }
 
     #[test]
-    fn multiline_use_tree_ends_at_the_semicolon() {
+    fn multiline_use_tree_does_not_hide_following_tests() {
         let source = "\
-#[cfg(test)]
-use std::{
-    collections::HashMap,
-    sync::Arc,
-};
+mod outer {
+    #[cfg(test)]
+    use std::{
+        collections::HashMap,
+        sync::Arc,
+    };
+
+    #[test]
+    fn works() {}
+}
 ";
-        assert_eq!(lines(source), vec![0..5]);
+        assert_eq!(lines(source), vec![7..9]);
     }
 }

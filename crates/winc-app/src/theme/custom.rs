@@ -274,6 +274,7 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
             "      \"rustTestOpacity\": {}",
             tokens.rust_test_opacity
         ));
+        lines.push(format!("      \"rustTestFold\": {}", tokens.rust_test_fold));
         format!("{{\n{}\n    }}", lines.join(",\n"))
     };
     colors.push(format!("    \"syntax\": {syntax}"));
@@ -294,7 +295,7 @@ pub(super) fn theme_file(name: &str, base: &str, tokens: &Tokens) -> String {
     lines.join("\n")
 }
 
-/// 应用 `colors.syntax`：各语法色，以及 Rust 测试代码块底色、文字不透明度的三个选项。
+/// 应用 `colors.syntax`：各语法色，以及 Rust 测试代码块底色、文字不透明度、自动折叠的选项。
 fn apply_syntax(tokens: &mut Tokens, value: &Json, path: &str, problems: &mut Vec<String>) {
     let Some(fields) = value.as_object() else {
         problems.push(t!("config-not-object", name = path));
@@ -305,6 +306,10 @@ fn apply_syntax(tokens: &mut Tokens, value: &Json, path: &str, problems: &mut Ve
         match key.as_str() {
             "rustTestTint" => match value.as_bool() {
                 Some(on) => tokens.rust_test_tint = on,
+                None => problems.push(t!("config-not-bool", name = path)),
+            },
+            "rustTestFold" => match value.as_bool() {
+                Some(on) => tokens.rust_test_fold = on,
                 None => problems.push(t!("config-not-bool", name = path)),
             },
             "rustTestColor" => {
@@ -421,7 +426,8 @@ mod tests {
                 "syntax": {
                     "rustTestTint": true,
                     "rustTestColor": "#112233",
-                    "rustTestOpacity": 25
+                    "rustTestOpacity": 25,
+                    "rustTestFold": false
                 }
             }
         }"##;
@@ -430,8 +436,10 @@ mod tests {
         assert!(theme.tokens.rust_test_tint);
         assert_eq!(theme.tokens.rust_test_color, Some(Color::hex(0x112233)));
         assert_eq!(theme.tokens.rust_test_opacity, 25.0);
+        assert!(!theme.tokens.rust_test_fold);
         assert_eq!(theme.palette.rust_test_tint, Some(Color::hex(0x112233)));
         assert_eq!(theme.palette.rust_test_opacity, 0.25);
+        assert!(!theme.palette.rust_test_fold);
 
         // 关闭时不铺底色，文字也不淡化。
         let disabled = r##"{
@@ -459,7 +467,8 @@ mod tests {
             "colors": {"syntax": {
                 "rustTestTint": 1,
                 "rustTestColor": "red",
-                "rustTestOpacity": 120
+                "rustTestOpacity": 120,
+                "rustTestFold": "yes"
             }}
         }"##;
         let (theme, problems) = parse_theme("invalid", invalid).unwrap();
@@ -467,6 +476,7 @@ mod tests {
             "colors.syntax.rustTestTint",
             "colors.syntax.rustTestColor",
             "colors.syntax.rustTestOpacity",
+            "colors.syntax.rustTestFold",
         ];
         assert_eq!(problems.len(), paths.len(), "{problems:?}");
         for path in paths {
@@ -482,6 +492,8 @@ mod tests {
             theme.tokens.rust_test_opacity,
             super::super::RUST_TEST_OPACITY
         );
+        assert!(theme.tokens.rust_test_fold);
+        assert!(theme.palette.rust_test_fold);
     }
 
     #[test]

@@ -125,6 +125,8 @@ pub struct Palette {
     pub rust_test_tint: Option<Color>,
     /// Rust 测试代码块文字的显示不透明度（0–1）；关闭时为 `1`。
     pub rust_test_opacity: f32,
+    /// 是否把 Rust 测试代码块自动折叠为一行。
+    pub rust_test_fold: bool,
     /// 选区中文字的底色。
     pub selection: Color,
     /// 编辑区没有键盘焦点时选区的底色。
@@ -384,6 +386,8 @@ struct Tokens {
     rust_test_color: Option<Color>,
     /// Rust 测试代码块文字的显示不透明度（百分比）。
     rust_test_opacity: f32,
+    /// Rust 测试代码块是否自动折叠为一行。
+    rust_test_fold: bool,
     /// 语法色：正文、关键字、类型和内建名、字符串、数字、注释、函数、装饰器、属性名、
     /// 变量展开的起止符、参数名、变量名、接口、结构体、类型参数、枚举成员、常量、运算符。
     ///
@@ -525,6 +529,7 @@ impl Palette {
             current_line: ink.alpha(if dark { 0.03 } else { 0.025 }),
             rust_test_tint: t.test_tint(),
             rust_test_opacity: t.test_text_opacity(),
+            rust_test_fold: t.rust_test_fold,
             selection: t.selection,
             selection_inactive: mix(
                 t.selection,
