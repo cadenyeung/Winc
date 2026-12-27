@@ -570,8 +570,6 @@ pub(crate) struct Plugins {
     images: page_images::PageImages,
     timers: page_input::timers::Timers,
     user_snippets: user_snippets::UserSnippets,
-    /// 本窗口中用户为各语言切换的自动换行，键为语言标识。
-    wraps: BTreeMap<&'static str, bool>,
     /// 本窗口当前的项目开启提示；同一路径的新一轮请求持有不同的实例。
     project_prompts: BTreeMap<PathBuf, Arc<ProjectPluginPrompt>>,
     permission_prompts: BTreeMap<PathBuf, std::sync::Weak<PermissionPrompt>>,
@@ -1346,9 +1344,11 @@ impl App {
             );
             return;
         }
-        let message = t!("settings-plugin-consent-title", name = plugin.name());
         let source = self.state.plugin_source(&approval.id);
-        let source = source.map(|source| source.url.as_str());
+        let message = match source.is_some_and(official::is_ours) {
+            true => t!("settings-plugin-enable", name = plugin.name()),
+            false => t!("settings-plugin-consent-title", name = plugin.name()),
+        };
         let (lines, programs) = self.plugin_provides_parts(plugin);
         // 启动程序的插件须勾选确认才能开启，只提供声明式内容的插件直接确认。
         let runs = provides::runs_programs(&approval.permissions);
