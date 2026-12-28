@@ -34,6 +34,7 @@ pub(super) const DARK_TOKENS: Tokens = Tokens {
         hex(0x73BD79),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xA78FDA)),
         Some(hex(0xDA8188)),
@@ -51,6 +52,7 @@ pub(super) const DARK_TOKENS: Tokens = Tokens {
         Some(hex(0x8DAB5D)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -115,6 +117,7 @@ pub(super) const LIGHT_TOKENS: Tokens = Tokens {
         hex(0x3E8F48),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x5C3CA4)),
         Some(hex(0xA13124)),
@@ -132,6 +135,7 @@ pub(super) const LIGHT_TOKENS: Tokens = Tokens {
         Some(hex(0x005A9B)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -205,6 +209,7 @@ pub(super) const EMBER_TOKENS: Tokens = Tokens {
         hex(0x629755),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xD38496)),
         Some(hex(0x59B7AF)),
@@ -222,6 +227,7 @@ pub(super) const EMBER_TOKENS: Tokens = Tokens {
         Some(hex(0xC886B3)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -258,11 +264,9 @@ pub(super) const EMBER_TOKENS: Tokens = Tokens {
     ],
 };
 
-/// 在「炭火」推算出的配色上改写查找结果、括号匹配和相同词的底色。
+/// 在「炭火」推算出的配色上改写括号匹配和相同词的底色。
 pub(super) const fn adjust_ember(palette: Palette) -> Palette {
     Palette {
-        search_match: hex(0x32593D),
-        search_current: hex(0x3F7F4E),
         match_brace: hex(0x3B514D),
         occurrence: hex(0x344134),
         ..palette
@@ -297,6 +301,7 @@ pub(super) const MIDNIGHT_TOKENS: Tokens = Tokens {
         hex(0x73C991),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xB4ADF4)),
         Some(hex(0xEA9FAE)),
@@ -314,6 +319,7 @@ pub(super) const MIDNIGHT_TOKENS: Tokens = Tokens {
         Some(hex(0x7FCB9E)),
     ],
     tinted_tab: false,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -377,6 +383,7 @@ pub(super) const PAPER_TOKENS: Tokens = Tokens {
         hex(0x388A34),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x8B2B5D)),
         Some(hex(0x006D6A)),
@@ -394,6 +401,7 @@ pub(super) const PAPER_TOKENS: Tokens = Tokens {
         Some(hex(0x7C4372)),
     ],
     tinted_tab: false,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -458,6 +466,7 @@ pub(super) const VERMILION_TOKENS: Tokens = Tokens {
         hex(0x1A7F37),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x8B3473)),
         Some(hex(0x6D5500)),
@@ -475,6 +484,7 @@ pub(super) const VERMILION_TOKENS: Tokens = Tokens {
         Some(hex(0x834700)),
     ],
     tinted_tab: false,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -539,6 +549,7 @@ pub(super) const DUSK_TOKENS: Tokens = Tokens {
         hex(0x98C379),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xA7A9EF)),
         Some(hex(0x73C4A8)),
@@ -556,6 +567,7 @@ pub(super) const DUSK_TOKENS: Tokens = Tokens {
         Some(hex(0x5AC6BD)),
     ],
     tinted_tab: false,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -620,6 +632,7 @@ pub(super) const MIST_TOKENS: Tokens = Tokens {
         hex(0x50A14F),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x654B9E)),
         Some(hex(0x056965)),
@@ -637,6 +650,7 @@ pub(super) const MIST_TOKENS: Tokens = Tokens {
         Some(hex(0x4D6428)),
     ],
     tinted_tab: false,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,

@@ -40,6 +40,7 @@ pub(super) const WINC_NIGHT_TOKENS: Tokens = Tokens {
         hex(0xEB91A7),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xADA3E9)),
         Some(hex(0xAAC282)),
@@ -57,6 +58,7 @@ pub(super) const WINC_NIGHT_TOKENS: Tokens = Tokens {
         Some(hex(0x76CAB3)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -119,6 +121,7 @@ pub(super) const WINC_SLATE_TOKENS: Tokens = Tokens {
         hex(0xEF98AB),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xB3ABEA)),
         Some(hex(0xAFC48B)),
@@ -136,6 +139,7 @@ pub(super) const WINC_SLATE_TOKENS: Tokens = Tokens {
         Some(hex(0x82CCB6)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -200,6 +204,7 @@ pub(super) const WINC_DAY_TOKENS: Tokens = Tokens {
         hex(0xB33959),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x754614)),
         Some(hex(0x006960)),
@@ -217,6 +222,7 @@ pub(super) const WINC_DAY_TOKENS: Tokens = Tokens {
         Some(hex(0x16674A)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -280,6 +286,7 @@ pub(super) const WINC_PAPER_TOKENS: Tokens = Tokens {
         hex(0xAD3655),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x6D4113)),
         Some(hex(0x00625A)),
@@ -297,6 +304,7 @@ pub(super) const WINC_PAPER_TOKENS: Tokens = Tokens {
         Some(hex(0x1D6046)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,

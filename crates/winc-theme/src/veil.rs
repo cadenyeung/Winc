@@ -37,6 +37,7 @@ pub(super) const VEIL_NIGHT_TOKENS: Tokens = Tokens {
         hex(0x66D0A8),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xCCC7F9)),
         Some(hex(0xC5D6A3)),
@@ -54,6 +55,7 @@ pub(super) const VEIL_NIGHT_TOKENS: Tokens = Tokens {
         Some(hex(0xE5C9A2)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -115,6 +117,7 @@ pub(super) const VEIL_UMBER_TOKENS: Tokens = Tokens {
         hex(0x8FCB8A),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0xD1C7EB)),
         Some(hex(0xA9D7E2)),
@@ -132,6 +135,7 @@ pub(super) const VEIL_UMBER_TOKENS: Tokens = Tokens {
         Some(hex(0xA8D5F0)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -193,6 +197,7 @@ pub(super) const VEIL_SNOW_TOKENS: Tokens = Tokens {
         hex(0x0F5D3E),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x663358)),
         Some(hex(0x424A1A)),
@@ -210,6 +215,7 @@ pub(super) const VEIL_SNOW_TOKENS: Tokens = Tokens {
         Some(hex(0x5E3D17)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
@@ -271,6 +277,7 @@ pub(super) const VEIL_LINEN_TOKENS: Tokens = Tokens {
         hex(0x305C26),
     ],
     diff: [None; 3],
+    overrides: custom::Overrides::NONE,
     syntax_extra: [
         Some(hex(0x4E3C71)),
         Some(hex(0x4C4613)),
@@ -288,6 +295,7 @@ pub(super) const VEIL_LINEN_TOKENS: Tokens = Tokens {
         Some(hex(0x623447)),
     ],
     tinted_tab: true,
+    tinted_rows: true,
     rust_test_tint: true,
     rust_test_color: None,
     rust_test_opacity: RUST_TEST_OPACITY,
